@@ -1,11 +1,10 @@
 
 /images
-/docs/
-/docs
-/roles
 /docs
 /task
 /tasks
+finora.env
+.env
 
 # Maven
 **/target/
@@ -50,8 +49,6 @@ build/
 *.swp
 .DS_Store
 
-# Local secrets
-.env
 
 # Logs and OS
 *.log
