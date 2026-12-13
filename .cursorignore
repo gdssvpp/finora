@@ -1,0 +1,3 @@
+﻿# Git keeps these local. Cursor still indexes them for @ mentions and search.
+!roles/
+!roles/**
