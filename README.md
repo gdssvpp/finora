@@ -129,6 +129,19 @@ Ambas utilizarão o mesmo backend e compartilharão as regras de negócio.
 
 ## Desenvolvimento
 
+### Arquivos só no seu computador (não vão para o GitHub)
+
+Estes caminhos existem no workspace para uso no chat (`@docs/...`, `@finora.env.example`) e para agentes, mas estão no `.gitignore` e **nunca** entram no remoto:
+
+| Caminho | Uso |
+|---|---|
+| `docs/` | backlog, QA, review, documentação técnica |
+| `scripts/` | automações locais (ex.: bootstrap de `finora.env`) |
+| `finora.env.example` | modelo na raiz; copie para `finora.env` |
+| `finora.env` | credenciais reais (sempre local) |
+
+Com `docs/` e `scripts/` no workspace local, rode `scripts/bootstrap-local-workspace.ps1` se `finora.env.example` ou `finora.env` ainda não existirem. O Cursor indexa esses paths via `.cursorignore` mesmo com o Git ignorando.
+
 O desenvolvimento será realizado de forma incremental, dividido em módulos e tarefas independentes.
 
 Cada funcionalidade deverá possuir requisitos definidos, critérios de aceite, implementação documentada e validações antes de sua integração.

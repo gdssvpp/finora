@@ -1,11 +1,13 @@
+# Internal agent/playbook paths — local only, never push to remote.
+/docs/
+/scripts/
 
 /images
-/docs/
-/docs
-/roles
-/docs
 /task
 /tasks
+finora.env
+finora.env.example
+.env
 
 # Maven
 **/target/
@@ -50,8 +52,6 @@ build/
 *.swp
 .DS_Store
 
-# Local secrets
-.env
 
 # Logs and OS
 *.log

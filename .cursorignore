@@ -1,0 +1,8 @@
+﻿# Paths below are in .gitignore (never pushed). Un-ignore here so chat @ mentions and search still work.
+!docs/
+!docs/**
+!finora.env.example
+!scripts/
+!scripts/**
+!roles/
+!roles/**
