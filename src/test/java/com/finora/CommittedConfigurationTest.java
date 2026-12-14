@@ -58,6 +58,8 @@ class CommittedConfigurationTest {
         assertTrue(example.contains("your-db-user"));
         assertTrue(example.contains("your-db-password"));
         assertTrue(example.contains("serverTimezone=UTC"));
+        assertTrue(example.contains("characterEncoding=UTF-8"));
+        assertTrue(example.contains("utf8mb4"));
         assertTrue(example.contains("localhost-only") || example.contains("Localhost-only"));
         assertFalse(example.contains("America/Sao_Paulo"));
         assertFalse(containsLiteralCredential(example));
