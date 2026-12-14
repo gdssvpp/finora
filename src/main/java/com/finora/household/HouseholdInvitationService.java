@@ -25,7 +25,7 @@ public class HouseholdInvitationService {
     public static final int FAILURE_WINDOW_MINUTES = 15;
 
     private final HouseholdInvitationRepository householdInvitationRepository;
-    private final InvitationRedemptionFailureRepository redemptionFailureRepository;
+    private final InvitationRedemptionRateLimiter invitationRedemptionRateLimiter;
     private final HouseholdRepository householdRepository;
     private final HouseholdMembershipRepository householdMembershipRepository;
     private final PlanLimitService planLimitService;
@@ -36,7 +36,7 @@ public class HouseholdInvitationService {
 
     public HouseholdInvitationService(
             HouseholdInvitationRepository householdInvitationRepository,
-            InvitationRedemptionFailureRepository redemptionFailureRepository,
+            InvitationRedemptionRateLimiter invitationRedemptionRateLimiter,
             HouseholdRepository householdRepository,
             HouseholdMembershipRepository householdMembershipRepository,
             PlanLimitService planLimitService,
@@ -44,7 +44,7 @@ public class HouseholdInvitationService {
             AuditEventWriter auditEventWriter,
             Clock clock) {
         this.householdInvitationRepository = householdInvitationRepository;
-        this.redemptionFailureRepository = redemptionFailureRepository;
+        this.invitationRedemptionRateLimiter = invitationRedemptionRateLimiter;
         this.householdRepository = householdRepository;
         this.householdMembershipRepository = householdMembershipRepository;
         this.planLimitService = planLimitService;
@@ -63,10 +63,7 @@ public class HouseholdInvitationService {
         }
         Household.assertActiveForMutation(owner.getHousehold());
         Instant now = Instant.now(clock);
-        householdInvitationRepository.findByHouseholdIdAndCancelledAtIsNull(householdId).forEach(invitation -> {
-            invitation.cancel(now);
-            householdInvitationRepository.save(invitation);
-        });
+        cancelActiveInvitations(householdId, now);
 
         String rawCode = randomCode();
         HouseholdInvitation invitation = HouseholdInvitation.create(
@@ -90,21 +87,43 @@ public class HouseholdInvitationService {
     }
 
     @Transactional
-    public void redeem(UUID userId, String rawCode) {
+    public void cancel(UUID ownerUserId, UUID householdId) {
+        HouseholdMembership owner = householdMembershipRepository
+                .findByHousehold_IdAndUserId(householdId, ownerUserId)
+                .orElseThrow(ResourceNotFoundException::new);
+        if (owner.getRole() != HouseholdRole.OWNER) {
+            throw new AccessDeniedException("Only the owner can manage invitations");
+        }
+        Household.assertActiveForMutation(owner.getHousehold());
         Instant now = Instant.now(clock);
-        if (redemptionFailureRepository.countFailuresSince(
-                        userId, now.minus(FAILURE_WINDOW_MINUTES, ChronoUnit.MINUTES))
-                >= MAX_FAILED_REDEMPTIONS) {
+        cancelActiveInvitations(householdId, now);
+
+        UserAccount actor = userAccountRepository.findById(ownerUserId).orElseThrow();
+        auditEventWriter.append(new NewAuditEvent(
+                "HOUSEHOLD_INVITATION_CANCELLED",
+                "household",
+                HouseholdAuditSupport.actor(actor),
+                HouseholdAuditSupport.household(owner.getHousehold()),
+                Optional.of(HouseholdAuditSupport.household(owner.getHousehold())),
+                true,
+                Optional.empty()));
+    }
+
+    @Transactional
+    public void redeem(UUID userId, String rawCode) {
+        if (invitationRedemptionRateLimiter.isBlocked(userId)) {
             throw new ResourceNotFoundException();
         }
+        Instant now = Instant.now(clock);
         HouseholdInvitation invitation = householdInvitationRepository
                 .findByCodeHash(InvitationCodeHasher.hash(rawCode))
-                .orElseGet(() -> {
-                    recordFailure(userId, now);
-                    throw new ResourceNotFoundException();
-                });
+                .orElse(null);
+        if (invitation == null) {
+            invitationRedemptionRateLimiter.recordFailure(userId);
+            throw new ResourceNotFoundException();
+        }
         if (!invitation.isValidAt(now)) {
-            recordFailure(userId, now);
+            invitationRedemptionRateLimiter.recordFailure(userId);
             throw new ResourceNotFoundException();
         }
 
@@ -112,7 +131,7 @@ public class HouseholdInvitationService {
                 .findByIdForUpdate(invitation.getHouseholdId())
                 .orElseThrow(ResourceNotFoundException::new);
         if (household.getStatus() != HouseholdStatus.ACTIVE) {
-            recordFailure(userId, now);
+            invitationRedemptionRateLimiter.recordFailure(userId);
             throw new ResourceNotFoundException();
         }
         if (householdMembershipRepository.findByHousehold_IdAndUserId(household.getId(), userId).isPresent()) {
@@ -136,8 +155,11 @@ public class HouseholdInvitationService {
                 Optional.empty()));
     }
 
-    private void recordFailure(UUID userId, Instant now) {
-        redemptionFailureRepository.save(InvitationRedemptionFailure.record(userId, now));
+    private void cancelActiveInvitations(UUID householdId, Instant now) {
+        householdInvitationRepository.findByHouseholdIdAndCancelledAtIsNull(householdId).forEach(invitation -> {
+            invitation.cancel(now);
+            householdInvitationRepository.save(invitation);
+        });
     }
 
     private String randomCode() {

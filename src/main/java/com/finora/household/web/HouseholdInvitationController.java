@@ -35,6 +35,13 @@ public class HouseholdInvitationController {
         return new InvitationCodeResponse(code);
     }
 
+    @PostMapping(path = "/api/v1/households/{householdId}/invitations/cancel")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Cancel the active household invitation code")
+    public void cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID householdId) {
+        householdInvitationService.cancel(userId(jwt), householdId);
+    }
+
     @PostMapping(
             path = "/api/v1/household-invitations/redeem",
             consumes = MediaType.APPLICATION_JSON_VALUE)
