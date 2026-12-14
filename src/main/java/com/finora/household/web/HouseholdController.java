@@ -1,5 +1,6 @@
 package com.finora.household.web;
 
+import com.finora.household.HouseholdLeaveService;
 import com.finora.household.HouseholdLifecycleService;
 import com.finora.household.HouseholdOwnershipService;
 import com.finora.household.HouseholdService;
@@ -29,14 +30,17 @@ public class HouseholdController {
     private final HouseholdService householdService;
     private final HouseholdOwnershipService householdOwnershipService;
     private final HouseholdLifecycleService householdLifecycleService;
+    private final HouseholdLeaveService householdLeaveService;
 
     public HouseholdController(
             HouseholdService householdService,
             HouseholdOwnershipService householdOwnershipService,
-            HouseholdLifecycleService householdLifecycleService) {
+            HouseholdLifecycleService householdLifecycleService,
+            HouseholdLeaveService householdLeaveService) {
         this.householdService = householdService;
         this.householdOwnershipService = householdOwnershipService;
         this.householdLifecycleService = householdLifecycleService;
+        this.householdLeaveService = householdLeaveService;
     }
 
     @GetMapping
@@ -82,6 +86,13 @@ public class HouseholdController {
     @Operation(summary = "Reactivate an archived household (owner only)")
     public void reactivate(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID householdId) {
         householdLifecycleService.reactivate(userId(jwt), householdId);
+    }
+
+    @PostMapping(path = "/{householdId}/leave")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Leave a household")
+    public void leave(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID householdId) {
+        householdLeaveService.leave(userId(jwt), householdId);
     }
 
     @PatchMapping(path = "/{householdId}", consumes = MediaType.APPLICATION_JSON_VALUE)
