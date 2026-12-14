@@ -22,6 +22,7 @@ class BaselineIgnoreRulesTest {
         assertTrue(rules.contains("finora.env"));
         assertTrue(rules.contains("finora.env.example"));
         assertTrue(rules.contains("/docs/") || rules.contains("/docs"));
+        assertTrue(rules.contains("/scripts/") || rules.contains("/scripts"));
     }
 
     @Test
@@ -30,6 +31,10 @@ class BaselineIgnoreRulesTest {
         assertEquals(0, checkIgnore("finora.env.example"), "finora.env.example must stay out of the remote repository");
         assertEquals(0, checkIgnore(".env"), ".env is a separate ignore rule and does not cover finora.env");
         assertEquals(0, checkIgnore("docs/backlog/BACKLOG.md"), "docs/ must stay local and out of the remote repository");
+        assertEquals(
+                0,
+                checkIgnore("scripts/bootstrap-local-workspace.ps1"),
+                "scripts/ must stay local and out of the remote repository");
     }
 
     private static int checkIgnore(String path) throws Exception {

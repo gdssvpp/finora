@@ -2,5 +2,7 @@
 !docs/
 !docs/**
 !finora.env.example
+!scripts/
+!scripts/**
 !roles/
 !roles/**

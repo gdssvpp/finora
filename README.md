@@ -136,10 +136,11 @@ Estes caminhos existem no workspace para uso no chat (`@docs/...`, `@finora.env.
 | Caminho | Uso |
 |---|---|
 | `docs/` | backlog, QA, review, documentação técnica |
+| `scripts/` | automações locais (ex.: bootstrap de `finora.env`) |
 | `finora.env.example` | modelo na raiz; copie para `finora.env` |
 | `finora.env` | credenciais reais (sempre local) |
 
-Depois de clonar, rode `scripts/bootstrap-local-workspace.ps1` se `finora.env.example` ou `finora.env` ainda não existirem. O Cursor indexa esses paths via `.cursorignore` mesmo com o Git ignorando.
+Com `docs/` e `scripts/` no workspace local, rode `scripts/bootstrap-local-workspace.ps1` se `finora.env.example` ou `finora.env` ainda não existirem. O Cursor indexa esses paths via `.cursorignore` mesmo com o Git ignorando.
 
 O desenvolvimento será realizado de forma incremental, dividido em módulos e tarefas independentes.
 
