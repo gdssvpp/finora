@@ -1,6 +1,8 @@
 spring:
   application:
     name: finora
+  mvc:
+    throw-exception-if-no-handler-found: true
   config:
     import: optional:file:finora.env[.properties]
   datasource:
