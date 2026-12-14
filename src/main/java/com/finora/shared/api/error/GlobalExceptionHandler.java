@@ -77,6 +77,12 @@ public class GlobalExceptionHandler {
                         ErrorCode.CONFLICT, "Conflict with current state", correlationId()));
     }
 
+    @ExceptionHandler(IllegalArgumentException.class)
+    ResponseEntity<ApiErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest()
+                .body(ApiErrorResponse.of(ErrorCode.VALIDATION_ERROR, ex.getMessage(), correlationId()));
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiErrorResponse> handleUnexpected(Exception ex, HttpServletRequest request) {
         log.error(

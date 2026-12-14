@@ -95,4 +95,9 @@ public class UserAccount {
         this.birthDate = birthDate;
         this.updatedAt = now;
     }
+
+    void updatePasswordHash(String passwordHash, Instant now) {
+        this.passwordHash = passwordHash;
+        this.updatedAt = now;
+    }
 }
