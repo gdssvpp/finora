@@ -63,9 +63,18 @@ class CommittedConfigurationTest {
         assertTrue(example.contains("FINORA_JWT_SECRET="));
         assertTrue(example.contains("FINORA_JWT_ISSUER="));
         assertTrue(example.contains("FINORA_JWT_AUDIENCE="));
-        assertTrue(example.contains("localhost-only") || example.contains("Localhost-only"));
+        assertTrue(example.contains("Localhost-only"));
+        assertFalse(activeLineContains(example, "allowPublicKeyRetrieval=true"));
+        assertFalse(activeLineContains(example, "useSSL=false"));
         assertFalse(example.contains("America/Sao_Paulo"));
         assertFalse(containsLiteralCredential(example));
+    }
+
+    private static boolean activeLineContains(String text, String fragment) {
+        return text.lines()
+                .map(String::trim)
+                .filter(line -> !line.isEmpty() && !line.startsWith("#"))
+                .anyMatch(line -> line.contains(fragment));
     }
 
     private static boolean containsLiteralCredential(String text) {

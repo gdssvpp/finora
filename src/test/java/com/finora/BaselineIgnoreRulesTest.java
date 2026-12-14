@@ -13,23 +13,21 @@ import org.junit.jupiter.api.Test;
 class BaselineIgnoreRulesTest {
 
     @Test
-    void gitignoreIgnoresFinoraEnvAndDoesNotIgnoreDocs() throws IOException {
+    void gitignoreIgnoresFinoraEnvAndDocs() throws IOException {
         List<String> rules = Files.readAllLines(Path.of(".gitignore")).stream()
                 .map(String::trim)
                 .filter(line -> !line.isEmpty() && !line.startsWith("#"))
                 .toList();
 
         assertTrue(rules.contains("finora.env"));
-        assertFalse(rules.contains("/docs"));
-        assertFalse(rules.contains("docs/"));
-        assertFalse(rules.contains("docs"));
+        assertTrue(rules.contains("/docs/") || rules.contains("/docs"));
     }
 
     @Test
-    void gitCheckIgnoreTreatsFinoraEnvAsIgnoredAndBacklogAsTracked() throws Exception {
+    void gitCheckIgnoreTreatsFinoraEnvAndDocsAsIgnored() throws Exception {
         assertEquals(0, checkIgnore("finora.env"), "finora.env must be ignored");
         assertEquals(0, checkIgnore(".env"), ".env is a separate ignore rule and does not cover finora.env");
-        assertEquals(1, checkIgnore("docs/backlog/BACKLOG.md"), "docs/backlog/BACKLOG.md must not be ignored");
+        assertEquals(0, checkIgnore("docs/backlog/BACKLOG.md"), "docs/ must stay local and out of the remote repository");
         assertEquals(1, checkIgnore("finora.env.example"), "the example file must remain commitable");
     }
 

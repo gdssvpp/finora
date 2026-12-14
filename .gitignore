@@ -1,3 +1,5 @@
+# Internal agent/playbook docs — local only, never push to remote.
+/docs/
 
 /images
 /task
