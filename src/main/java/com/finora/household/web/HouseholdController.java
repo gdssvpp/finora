@@ -1,5 +1,6 @@
 package com.finora.household.web;
 
+import com.finora.household.HouseholdLifecycleService;
 import com.finora.household.HouseholdOwnershipService;
 import com.finora.household.HouseholdService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,11 +28,15 @@ public class HouseholdController {
 
     private final HouseholdService householdService;
     private final HouseholdOwnershipService householdOwnershipService;
+    private final HouseholdLifecycleService householdLifecycleService;
 
     public HouseholdController(
-            HouseholdService householdService, HouseholdOwnershipService householdOwnershipService) {
+            HouseholdService householdService,
+            HouseholdOwnershipService householdOwnershipService,
+            HouseholdLifecycleService householdLifecycleService) {
         this.householdService = householdService;
         this.householdOwnershipService = householdOwnershipService;
+        this.householdLifecycleService = householdLifecycleService;
     }
 
     @GetMapping
@@ -63,6 +68,20 @@ public class HouseholdController {
             @PathVariable UUID householdId,
             @Valid @RequestBody TransferOwnershipRequest request) {
         householdOwnershipService.transferOwnership(userId(jwt), householdId, request.targetUserId());
+    }
+
+    @PostMapping(path = "/{householdId}/archive")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Archive a household (owner only)")
+    public void archive(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID householdId) {
+        householdLifecycleService.archive(userId(jwt), householdId);
+    }
+
+    @PostMapping(path = "/{householdId}/reactivate")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Reactivate an archived household (owner only)")
+    public void reactivate(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID householdId) {
+        householdLifecycleService.reactivate(userId(jwt), householdId);
     }
 
     @PatchMapping(path = "/{householdId}", consumes = MediaType.APPLICATION_JSON_VALUE)
