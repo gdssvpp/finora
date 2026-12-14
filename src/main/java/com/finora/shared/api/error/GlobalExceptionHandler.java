@@ -72,9 +72,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ConflictException.class)
     ResponseEntity<ApiErrorResponse> handleConflict(ConflictException ex) {
+        String message = ex.getMessage();
+        if (message == null || message.isBlank()) {
+            message = "Conflict with current state";
+        }
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ApiErrorResponse.of(
-                        ErrorCode.CONFLICT, "Conflict with current state", correlationId()));
+                .body(ApiErrorResponse.of(ErrorCode.CONFLICT, message, correlationId()));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
