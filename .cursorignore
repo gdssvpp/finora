@@ -1,3 +1,6 @@
-﻿# Git keeps these local. Cursor still indexes them for @ mentions and search.
+﻿# Paths below are in .gitignore (never pushed). Un-ignore here so chat @ mentions and search still work.
+!docs/
+!docs/**
+!finora.env.example
 !roles/
 !roles/**
