@@ -1,0 +1,1 @@
+-- TASK-047 baseline. Product tables are added in later authorized tasks.
