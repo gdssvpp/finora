@@ -35,4 +35,12 @@ public interface HouseholdMembershipRepository extends JpaRepository<HouseholdMe
             where m.userId = :userId and h.status = com.finora.household.HouseholdStatus.ACTIVE
             """)
     long countActiveByUserId(@Param("userId") UUID userId);
+
+    @Query(
+            """
+            select count(m) from HouseholdMembership m
+            join m.household h
+            where h.id = :householdId and h.status = com.finora.household.HouseholdStatus.ACTIVE
+            """)
+    long countActiveMembers(@Param("householdId") UUID householdId);
 }

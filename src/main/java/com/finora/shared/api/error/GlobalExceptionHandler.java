@@ -1,5 +1,6 @@
 package com.finora.shared.api.error;
 
+import com.finora.household.HouseholdFullException;
 import com.finora.identity.session.InvalidCredentialsException;
 import com.finora.identity.session.InvalidRefreshTokenException;
 import com.finora.shared.api.correlation.CorrelationIdHolder;
@@ -68,6 +69,12 @@ public class GlobalExceptionHandler {
     ResponseEntity<ApiErrorResponse> handleAccessDenied(AccessDeniedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(ApiErrorResponse.of(ErrorCode.FORBIDDEN, "Access denied", correlationId()));
+    }
+
+    @ExceptionHandler(HouseholdFullException.class)
+    ResponseEntity<ApiErrorResponse> handleHouseholdFull(HouseholdFullException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiErrorResponse.of(ErrorCode.CONFLICT, HouseholdFullException.MESSAGE, correlationId()));
     }
 
     @ExceptionHandler(ConflictException.class)
