@@ -23,8 +23,9 @@ public class PlanLimitService {
         this.householdMembershipRepository = householdMembershipRepository;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public void assertCanCreateOwnedHousehold(UUID userId) {
+        lockUser(userId);
         PlanCatalog limits = limitsFor(userId);
         ActiveHouseholdCounts counts = counts(userId);
         if (counts.owned() + 1 > limits.getMaxOwnedHouseholds() || counts.total() + 1 > limits.getMaxTotalHouseholds()) {
@@ -32,8 +33,9 @@ public class PlanLimitService {
         }
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public void assertCanJoinHousehold(UUID userId) {
+        lockUser(userId);
         PlanCatalog limits = limitsFor(userId);
         ActiveHouseholdCounts counts = counts(userId);
         if (counts.joined() + 1 > limits.getMaxJoinedHouseholds() || counts.total() + 1 > limits.getMaxTotalHouseholds()) {
@@ -41,14 +43,19 @@ public class PlanLimitService {
         }
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public void assertCanReactivateHousehold(UUID userId) {
+        lockUser(userId);
         PlanCatalog limits = limitsFor(userId);
         ActiveHouseholdCounts counts = counts(userId);
         if (counts.owned() + 1 > limits.getMaxOwnedHouseholds()
                 || counts.total() + 1 > limits.getMaxTotalHouseholds()) {
             throw new ConflictException("Plan household limit reached");
         }
+    }
+
+    private void lockUser(UUID userId) {
+        userAccountRepository.findByIdForUpdate(userId).orElseThrow();
     }
 
     private PlanCatalog limitsFor(UUID userId) {

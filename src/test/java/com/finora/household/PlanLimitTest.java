@@ -9,6 +9,7 @@ import com.finora.identity.EmailNormalizer;
 import com.finora.identity.UserAccountRepository;
 import com.finora.identity.UserPlan;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.finora.identity.support.IdentityAuthTestSupport;
@@ -16,6 +17,11 @@ import com.finora.shared.api.error.ConflictException;
 import com.finora.shared.api.correlation.CorrelationIdFilter;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -115,6 +121,51 @@ class PlanLimitTest {
         householdMembershipRepository.save(HouseholdMembership.createOwner(owned, user.getId(), now));
 
         assertDoesNotThrow(() -> planLimitService.assertCanJoinHousehold(user.getId()));
+    }
+
+    @Test
+    void concurrentCreatesSerializeForFreeOwnedCap() throws Exception {
+        String email = "conc-create+" + java.util.UUID.randomUUID() + "@example.com";
+        var session = IdentityAuthTestSupport.registerAndLoginMobile(mockMvc, email, PASSWORD);
+        var user = userAccountRepository.findByEmailNormalized(EmailNormalizer.normalize(email)).orElseThrow();
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        AtomicInteger created = new AtomicInteger();
+        AtomicInteger conflict = new AtomicInteger();
+
+        Runnable attempt = () -> {
+            ready.countDown();
+            try {
+                start.await(5, TimeUnit.SECONDS);
+                int status = mockMvc.perform(post("/api/v1/households")
+                                .header("Authorization", "Bearer " + session.accessToken())
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"name\":\"Race " + Thread.currentThread().getId() + "\"}"))
+                        .andReturn()
+                        .getResponse()
+                        .getStatus();
+                if (status == 201) {
+                    created.incrementAndGet();
+                } else if (status == 409) {
+                    conflict.incrementAndGet();
+                }
+            } catch (Exception ex) {
+                throw new RuntimeException(ex);
+            }
+        };
+
+        pool.submit(attempt);
+        pool.submit(attempt);
+        ready.await(5, TimeUnit.SECONDS);
+        start.countDown();
+        pool.shutdown();
+        pool.awaitTermination(30, TimeUnit.SECONDS);
+
+        assertEquals(1, created.get());
+        assertEquals(1, conflict.get());
+        assertEquals(1, planLimitService.counts(user.getId()).owned());
     }
 
     @Test
