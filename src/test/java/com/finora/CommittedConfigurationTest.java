@@ -54,13 +54,24 @@ class CommittedConfigurationTest {
         assertEquals(
                 0,
                 checkIgnore("finora.env.example"),
-                "finora.env.example must be gitignored; use docs/technical/finora.env.template locally");
-        assertFalse(Files.exists(Path.of("finora.env.example")), "tracked copy must not exist at repository root");
+                "finora.env.example must be gitignored; keep a local copy for chat and copy from docs/technical/finora.env.template");
+        assertEquals(
+                1,
+                trackedByGit("finora.env.example"),
+                "finora.env.example must never be committed");
     }
 
     private static int checkIgnore(String path) throws Exception {
         Process process = new ProcessBuilder("git", "check-ignore", "-q", "--", path)
                 .directory(Path.of(".").toAbsolutePath().toFile())
+                .start();
+        return process.waitFor();
+    }
+
+    private static int trackedByGit(String path) throws Exception {
+        Process process = new ProcessBuilder("git", "ls-files", "--error-unmatch", path)
+                .directory(Path.of(".").toAbsolutePath().toFile())
+                .redirectError(ProcessBuilder.Redirect.DISCARD)
                 .start();
         return process.waitFor();
     }
