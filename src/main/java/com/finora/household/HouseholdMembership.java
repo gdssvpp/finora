@@ -75,4 +75,12 @@ public class HouseholdMembership {
     public Instant getJoinedAt() {
         return joinedAt;
     }
+
+    void demoteToMember() {
+        this.role = HouseholdRole.MEMBER;
+    }
+
+    void promoteToOwner() {
+        this.role = HouseholdRole.OWNER;
+    }
 }

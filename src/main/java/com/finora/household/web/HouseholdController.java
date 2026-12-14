@@ -1,5 +1,6 @@
 package com.finora.household.web;
 
+import com.finora.household.HouseholdOwnershipService;
 import com.finora.household.HouseholdService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -25,9 +26,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class HouseholdController {
 
     private final HouseholdService householdService;
+    private final HouseholdOwnershipService householdOwnershipService;
 
-    public HouseholdController(HouseholdService householdService) {
+    public HouseholdController(
+            HouseholdService householdService, HouseholdOwnershipService householdOwnershipService) {
         this.householdService = householdService;
+        this.householdOwnershipService = householdOwnershipService;
     }
 
     @GetMapping
@@ -49,6 +53,16 @@ public class HouseholdController {
     @Operation(summary = "Create a household")
     public HouseholdResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateHouseholdRequest request) {
         return toResponse(householdService.create(userId(jwt), request.name()));
+    }
+
+    @PostMapping(path = "/{householdId}/transfer-ownership", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Transfer household ownership to a member")
+    public void transferOwnership(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID householdId,
+            @Valid @RequestBody TransferOwnershipRequest request) {
+        householdOwnershipService.transferOwnership(userId(jwt), householdId, request.targetUserId());
     }
 
     @PatchMapping(path = "/{householdId}", consumes = MediaType.APPLICATION_JSON_VALUE)
