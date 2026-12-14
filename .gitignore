@@ -5,6 +5,7 @@
 /task
 /tasks
 finora.env
+finora.env.example
 .env
 
 # Maven

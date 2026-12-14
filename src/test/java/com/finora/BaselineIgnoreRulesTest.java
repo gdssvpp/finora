@@ -20,15 +20,16 @@ class BaselineIgnoreRulesTest {
                 .toList();
 
         assertTrue(rules.contains("finora.env"));
+        assertTrue(rules.contains("finora.env.example"));
         assertTrue(rules.contains("/docs/") || rules.contains("/docs"));
     }
 
     @Test
     void gitCheckIgnoreTreatsFinoraEnvAndDocsAsIgnored() throws Exception {
         assertEquals(0, checkIgnore("finora.env"), "finora.env must be ignored");
+        assertEquals(0, checkIgnore("finora.env.example"), "finora.env.example must stay out of the remote repository");
         assertEquals(0, checkIgnore(".env"), ".env is a separate ignore rule and does not cover finora.env");
         assertEquals(0, checkIgnore("docs/backlog/BACKLOG.md"), "docs/ must stay local and out of the remote repository");
-        assertEquals(1, checkIgnore("finora.env.example"), "the example file must remain commitable");
     }
 
     private static int checkIgnore(String path) throws Exception {

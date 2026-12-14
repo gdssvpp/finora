@@ -1,5 +1,6 @@
 package com.finora;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -13,8 +14,6 @@ class CommittedConfigurationTest {
     private static final Path APPLICATION_YML = Path.of("src/main/resources/application.yml");
     private static final Path APPLICATION_PROPERTIES = Path.of("src/main/resources/application.properties");
     private static final Path POM = Path.of("pom.xml");
-    private static final Path ENV_EXAMPLE = Path.of("finora.env.example");
-
     @Test
     void committedConfigUsesPlaceholdersAndDoesNotContainSecrets() throws IOException {
         String yaml = Files.readString(APPLICATION_YML);
@@ -51,30 +50,19 @@ class CommittedConfigurationTest {
     }
 
     @Test
-    void envExampleContainsPlaceholdersOnly() throws IOException {
-        String example = Files.readString(ENV_EXAMPLE);
-
-        assertTrue(example.contains("FINORA_DATASOURCE_URL="));
-        assertTrue(example.contains("your-db-user"));
-        assertTrue(example.contains("your-db-password"));
-        assertTrue(example.contains("serverTimezone=UTC"));
-        assertTrue(example.contains("characterEncoding=UTF-8"));
-        assertTrue(example.contains("utf8mb4"));
-        assertTrue(example.contains("FINORA_JWT_SECRET="));
-        assertTrue(example.contains("FINORA_JWT_ISSUER="));
-        assertTrue(example.contains("FINORA_JWT_AUDIENCE="));
-        assertTrue(example.contains("Localhost-only"));
-        assertFalse(activeLineContains(example, "allowPublicKeyRetrieval=true"));
-        assertFalse(activeLineContains(example, "useSSL=false"));
-        assertFalse(example.contains("America/Sao_Paulo"));
-        assertFalse(containsLiteralCredential(example));
+    void envExampleFileIsNotTrackedInGit() throws Exception {
+        assertEquals(
+                0,
+                checkIgnore("finora.env.example"),
+                "finora.env.example must be gitignored; use docs/technical/finora.env.template locally");
+        assertFalse(Files.exists(Path.of("finora.env.example")), "tracked copy must not exist at repository root");
     }
 
-    private static boolean activeLineContains(String text, String fragment) {
-        return text.lines()
-                .map(String::trim)
-                .filter(line -> !line.isEmpty() && !line.startsWith("#"))
-                .anyMatch(line -> line.contains(fragment));
+    private static int checkIgnore(String path) throws Exception {
+        Process process = new ProcessBuilder("git", "check-ignore", "-q", "--", path)
+                .directory(Path.of(".").toAbsolutePath().toFile())
+                .start();
+        return process.waitFor();
     }
 
     private static boolean containsLiteralCredential(String text) {
