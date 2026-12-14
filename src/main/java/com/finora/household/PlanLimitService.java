@@ -45,7 +45,8 @@ public class PlanLimitService {
     public void assertCanReactivateHousehold(UUID userId) {
         PlanCatalog limits = limitsFor(userId);
         ActiveHouseholdCounts counts = counts(userId);
-        if (counts.total() + 1 > limits.getMaxTotalHouseholds()) {
+        if (counts.owned() + 1 > limits.getMaxOwnedHouseholds()
+                || counts.total() + 1 > limits.getMaxTotalHouseholds()) {
             throw new ConflictException("Plan household limit reached");
         }
     }

@@ -87,6 +87,20 @@ class HouseholdArchiveTest {
     }
 
     @Test
+    void reactivateBlockedWhenOwnedBucketFull() throws Exception {
+        var session = register("react-owned");
+        String archivedId = createHousehold(session.accessToken(), "Archived Owned");
+        mockMvc.perform(post("/api/v1/households/" + archivedId + "/archive")
+                        .header("Authorization", "Bearer " + session.accessToken()))
+                .andExpect(status().isNoContent());
+        createHousehold(session.accessToken(), "Other Owned");
+
+        mockMvc.perform(post("/api/v1/households/" + archivedId + "/reactivate")
+                        .header("Authorization", "Bearer " + session.accessToken()))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
     void reactivateNeedsFreePlanSlot() throws Exception {
         String email = "react-slot+" + java.util.UUID.randomUUID() + "@example.com";
         String hostEmail = "react-host+" + java.util.UUID.randomUUID() + "@example.com";
@@ -98,7 +112,7 @@ class HouseholdArchiveTest {
                         .header("Authorization", "Bearer " + session.accessToken()))
                 .andExpect(status().isNoContent());
 
-        createHousehold(session.accessToken(), "Replacement Owned");
+        String replacementId = createHousehold(session.accessToken(), "Replacement Owned");
         String hostHouseholdId = createHousehold(hostSession.accessToken(), "Host House");
         redeem(session.accessToken(), generateInvitation(hostSession.accessToken(), hostHouseholdId));
 
@@ -107,6 +121,10 @@ class HouseholdArchiveTest {
                 .andExpect(status().isConflict());
 
         mockMvc.perform(post("/api/v1/households/" + hostHouseholdId + "/leave")
+                        .header("Authorization", "Bearer " + session.accessToken()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/v1/households/" + replacementId + "/archive")
                         .header("Authorization", "Bearer " + session.accessToken()))
                 .andExpect(status().isNoContent());
 
