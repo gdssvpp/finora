@@ -25,17 +25,36 @@ public class PlanLimitService {
 
     @Transactional(readOnly = true)
     public void assertCanCreateOwnedHousehold(UUID userId) {
-        UserAccount user = userAccountRepository.findById(userId).orElseThrow();
-        PlanCatalog limits = planCatalogRepository
-                .findByCode(user.getPlanCode())
-                .orElseThrow(() -> new IllegalStateException("Missing plan catalog for " + user.getPlanCode()));
-
-        long owned = householdMembershipRepository.countActiveByUserIdAndRole(userId, HouseholdRole.OWNER);
-        long total = householdMembershipRepository.countActiveByUserId(userId);
-
-        if (owned + 1 > limits.getMaxOwnedHouseholds() || total + 1 > limits.getMaxTotalHouseholds()) {
+        PlanCatalog limits = limitsFor(userId);
+        ActiveHouseholdCounts counts = counts(userId);
+        if (counts.owned() + 1 > limits.getMaxOwnedHouseholds() || counts.total() + 1 > limits.getMaxTotalHouseholds()) {
             throw new ConflictException("Plan household limit reached");
         }
+    }
+
+    @Transactional(readOnly = true)
+    public void assertCanJoinHousehold(UUID userId) {
+        PlanCatalog limits = limitsFor(userId);
+        ActiveHouseholdCounts counts = counts(userId);
+        if (counts.joined() + 1 > limits.getMaxJoinedHouseholds() || counts.total() + 1 > limits.getMaxTotalHouseholds()) {
+            throw new ConflictException("Plan household limit reached");
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public void assertCanReactivateHousehold(UUID userId) {
+        PlanCatalog limits = limitsFor(userId);
+        ActiveHouseholdCounts counts = counts(userId);
+        if (counts.total() + 1 > limits.getMaxTotalHouseholds()) {
+            throw new ConflictException("Plan household limit reached");
+        }
+    }
+
+    private PlanCatalog limitsFor(UUID userId) {
+        UserAccount user = userAccountRepository.findById(userId).orElseThrow();
+        return planCatalogRepository
+                .findByCode(user.getPlanCode())
+                .orElseThrow(() -> new IllegalStateException("Missing plan catalog for " + user.getPlanCode()));
     }
 
     @Transactional(readOnly = true)
