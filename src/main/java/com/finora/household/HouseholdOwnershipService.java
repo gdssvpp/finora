@@ -44,9 +44,7 @@ public class HouseholdOwnershipService {
         if (targetMembership.getRole() != HouseholdRole.MEMBER) {
             throw new IllegalArgumentException("Target must be an active member");
         }
-        if (ownerMembership.getHousehold().getStatus() != HouseholdStatus.ACTIVE) {
-            throw new ResourceNotFoundException();
-        }
+        Household.assertActiveForMutation(ownerMembership.getHousehold());
 
         ownerMembership.demoteToMember();
         targetMembership.promoteToOwner();

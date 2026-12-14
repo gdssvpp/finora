@@ -61,9 +61,7 @@ public class HouseholdInvitationService {
         if (owner.getRole() != HouseholdRole.OWNER) {
             throw new AccessDeniedException("Only the owner can manage invitations");
         }
-        if (owner.getHousehold().getStatus() != HouseholdStatus.ACTIVE) {
-            throw new ResourceNotFoundException();
-        }
+        Household.assertActiveForMutation(owner.getHousehold());
         Instant now = Instant.now(clock);
         householdInvitationRepository.findByHouseholdIdAndCancelledAtIsNull(householdId).forEach(invitation -> {
             invitation.cancel(now);

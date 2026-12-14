@@ -22,6 +22,21 @@ public interface HouseholdMembershipRepository extends JpaRepository<HouseholdMe
 
     @Query(
             """
+            select m from HouseholdMembership m
+            join fetch m.household h
+            where m.userId = :userId
+              and (
+                h.status = com.finora.household.HouseholdStatus.ACTIVE
+                or (h.status = com.finora.household.HouseholdStatus.ARCHIVED
+                    and h.archivedAt is not null and h.archivedAt > :archivedSince)
+              )
+            order by h.createdAt asc
+            """)
+    List<HouseholdMembership> findViewableHouseholdsForUser(
+            @Param("userId") UUID userId, @Param("archivedSince") java.time.Instant archivedSince);
+
+    @Query(
+            """
             select count(m) from HouseholdMembership m
             join m.household h
             where m.userId = :userId and m.role = :role and h.status = com.finora.household.HouseholdStatus.ACTIVE
@@ -43,4 +58,7 @@ public interface HouseholdMembershipRepository extends JpaRepository<HouseholdMe
             where h.id = :householdId and h.status = com.finora.household.HouseholdStatus.ACTIVE
             """)
     long countActiveMembers(@Param("householdId") UUID householdId);
+
+    @Query("select count(m) from HouseholdMembership m where m.household.id = :householdId")
+    long countMembers(@Param("householdId") UUID householdId);
 }

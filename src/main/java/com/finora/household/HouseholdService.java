@@ -40,7 +40,10 @@ public class HouseholdService {
 
     @Transactional(readOnly = true)
     public List<HouseholdView> listForUser(UUID userId) {
-        return householdMembershipRepository.findActiveHouseholdsForUser(userId).stream()
+        Instant now = Instant.now(clock);
+        return householdMembershipRepository
+                .findViewableHouseholdsForUser(userId, HouseholdArchivePolicy.archiveListCutoff(now))
+                .stream()
                 .map(m -> toView(m.getHousehold(), m.getRole()))
                 .toList();
     }
@@ -51,7 +54,7 @@ public class HouseholdService {
                 .findByHousehold_IdAndUserId(householdId, userId)
                 .orElseThrow(ResourceNotFoundException::new);
         Household household = membership.getHousehold();
-        if (household.getStatus() == HouseholdStatus.ARCHIVED) {
+        if (!HouseholdArchivePolicy.isViewableByMember(household, Instant.now(clock))) {
             throw new ResourceNotFoundException();
         }
         return toView(household, membership.getRole());
@@ -67,9 +70,7 @@ public class HouseholdService {
             throw new AccessDeniedException("Only the household owner can change settings");
         }
         Household household = membership.getHousehold();
-        if (household.getStatus() != HouseholdStatus.ACTIVE) {
-            throw new ResourceNotFoundException();
-        }
+        Household.assertActiveForMutation(household);
         household.rename(name, Instant.now(clock));
         householdRepository.save(household);
         return toView(household, membership.getRole());

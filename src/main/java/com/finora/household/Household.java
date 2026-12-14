@@ -81,4 +81,33 @@ public class Household {
         this.name = name;
         this.updatedAt = now;
     }
+
+    void archive(Instant now) {
+        if (status == HouseholdStatus.ARCHIVED) {
+            throw new HouseholdAlreadyArchivedException();
+        }
+        if (status != HouseholdStatus.ACTIVE) {
+            throw new IllegalStateException("Only active households can be archived");
+        }
+        status = HouseholdStatus.ARCHIVED;
+        archivedAt = now;
+        updatedAt = now;
+    }
+
+    void reactivate(Instant now) {
+        if (status != HouseholdStatus.ARCHIVED) {
+            throw new IllegalStateException("Only archived households can be reactivated");
+        }
+        if (!HouseholdArchivePolicy.isWithinRecoveryWindow(this, now)) {
+            throw new HouseholdRecoveryWindowEndedException();
+        }
+        status = HouseholdStatus.ACTIVE;
+        updatedAt = now;
+    }
+
+    public static void assertActiveForMutation(Household household) {
+        if (household.getStatus() != HouseholdStatus.ACTIVE) {
+            throw new HouseholdArchivedException();
+        }
+    }
 }

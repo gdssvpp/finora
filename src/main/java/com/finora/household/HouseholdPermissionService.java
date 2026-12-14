@@ -56,6 +56,21 @@ public class HouseholdPermissionService {
         return effectivePermissions(membership).get(permission);
     }
 
+    @Transactional(readOnly = true)
+    public boolean canViewAuditTrail(UUID userId, UUID householdId) {
+        HouseholdMembership membership = householdMembershipRepository
+                .findByHousehold_IdAndUserId(householdId, userId)
+                .orElseThrow(ResourceNotFoundException::new);
+        Instant now = Instant.now(clock);
+        if (!HouseholdArchivePolicy.isViewableByMember(membership.getHousehold(), now)) {
+            return false;
+        }
+        if (membership.getRole() == HouseholdRole.OWNER) {
+            return true;
+        }
+        return effectivePermissions(membership).get(HouseholdPermissionKey.AUDIT_VIEW);
+    }
+
     @Transactional
     public void setMemberPermission(
             UUID ownerUserId, UUID householdId, UUID memberUserId, HouseholdPermissionKey permission, boolean granted) {
@@ -63,6 +78,7 @@ public class HouseholdPermissionService {
             throw new IllegalArgumentException("Permission cannot be changed");
         }
         HouseholdMembership ownerMembership = requireOwner(ownerUserId, householdId);
+        Household.assertActiveForMutation(ownerMembership.getHousehold());
         if (memberUserId.equals(ownerUserId)) {
             throw new IllegalArgumentException("Owner permissions are fixed");
         }
