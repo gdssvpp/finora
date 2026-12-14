@@ -12,6 +12,9 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.finora.BaselineSpringBootTest;
+import com.finora.identity.support.TestJwtFactory;
+import java.util.UUID;
+import org.springframework.http.HttpHeaders;
 import com.finora.shared.api.correlation.CorrelationIdFilter;
 import com.finora.shared.api.error.GlobalExceptionHandler;
 import com.finora.support.ContractProbeController;
@@ -21,7 +24,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -37,6 +39,9 @@ class ApiErrorContractTest {
     @Autowired
     private CorrelationIdFilter correlationIdFilter;
 
+    @Autowired
+    private TestJwtFactory testJwtFactory;
+
     private MockMvc mockMvc;
 
     @BeforeEach
@@ -48,9 +53,9 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @WithMockUser
     void validationErrorIncludesFieldAndCorrelationId() throws Exception {
         mockMvc.perform(post("/api/v1/_contract-probes/validation")
+                        .header(HttpHeaders.AUTHORIZATION, testJwtFactory.bearerTokenForUser(UUID.randomUUID()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}")
                         .header("X-Correlation-Id", "corr-validation-test"))
@@ -70,33 +75,35 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @WithMockUser(roles = "USER")
     void forbiddenReturnsStandardShape() throws Exception {
-        mockMvc.perform(get("/api/v1/_contract-probes/forbidden"))
+        mockMvc.perform(get("/api/v1/_contract-probes/forbidden")
+                        .header(
+                                HttpHeaders.AUTHORIZATION,
+                                testJwtFactory.bearerTokenForUser(UUID.randomUUID())))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     }
 
     @Test
-    @WithMockUser
     void notFoundReturnsStandardShape() throws Exception {
-        mockMvc.perform(get("/api/v1/_contract-probes/not-found"))
+        mockMvc.perform(get("/api/v1/_contract-probes/not-found")
+                        .header(HttpHeaders.AUTHORIZATION, testJwtFactory.bearerTokenForUser(UUID.randomUUID())))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
 
     @Test
-    @WithMockUser
     void conflictReturnsStandardShape() throws Exception {
-        mockMvc.perform(get("/api/v1/_contract-probes/conflict"))
+        mockMvc.perform(get("/api/v1/_contract-probes/conflict")
+                        .header(HttpHeaders.AUTHORIZATION, testJwtFactory.bearerTokenForUser(UUID.randomUUID())))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CONFLICT"));
     }
 
     @Test
-    @WithMockUser
     void internalErrorDoesNotLeakInternals() throws Exception {
-        MvcResult result = mockMvc.perform(get("/api/v1/_contract-probes/boom"))
+        MvcResult result = mockMvc.perform(get("/api/v1/_contract-probes/boom")
+                        .header(HttpHeaders.AUTHORIZATION, testJwtFactory.bearerTokenForUser(UUID.randomUUID())))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
                 .andReturn();
@@ -107,9 +114,9 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @WithMockUser
     void unsafeCorrelationIdHeaderIsReplaced() throws Exception {
         MvcResult result = mockMvc.perform(get("/api/v1/_contract-probes/not-found")
+                        .header(HttpHeaders.AUTHORIZATION, testJwtFactory.bearerTokenForUser(UUID.randomUUID()))
                         .header("X-Correlation-Id", "unsafe\ninjected"))
                 .andExpect(status().isNotFound())
                 .andReturn();
@@ -119,14 +126,14 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @WithMockUser
     void internalErrorLogsSafeMetadataOnly() throws Exception {
         Logger logger = (Logger) LoggerFactory.getLogger(GlobalExceptionHandler.class);
         ListAppender<ILoggingEvent> appender = new ListAppender<>();
         appender.start();
         logger.addAppender(appender);
         try {
-            mockMvc.perform(get("/api/v1/_contract-probes/boom"))
+            mockMvc.perform(get("/api/v1/_contract-probes/boom")
+                            .header(HttpHeaders.AUTHORIZATION, testJwtFactory.bearerTokenForUser(UUID.randomUUID())))
                     .andExpect(status().isInternalServerError());
 
             assertThat(appender.list).isNotEmpty();
@@ -142,9 +149,9 @@ class ApiErrorContractTest {
     }
 
     @Test
-    @WithMockUser
     void unknownRouteUsesStandardShape() throws Exception {
-        mockMvc.perform(get("/api/v1/unknown-route-for-tests"))
+        mockMvc.perform(get("/api/v1/unknown-route-for-tests")
+                        .header(HttpHeaders.AUTHORIZATION, testJwtFactory.bearerTokenForUser(UUID.randomUUID())))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"))
                 .andExpect(jsonPath("$.correlationId").exists());

@@ -60,6 +60,9 @@ class CommittedConfigurationTest {
         assertTrue(example.contains("serverTimezone=UTC"));
         assertTrue(example.contains("characterEncoding=UTF-8"));
         assertTrue(example.contains("utf8mb4"));
+        assertTrue(example.contains("FINORA_JWT_SECRET="));
+        assertTrue(example.contains("FINORA_JWT_ISSUER="));
+        assertTrue(example.contains("FINORA_JWT_AUDIENCE="));
         assertTrue(example.contains("localhost-only") || example.contains("Localhost-only"));
         assertFalse(example.contains("America/Sao_Paulo"));
         assertFalse(containsLiteralCredential(example));

@@ -20,6 +20,16 @@ import org.springframework.test.context.TestPropertySource;
             "spring.jpa.hibernate.ddl-auto=none",
             "spring.jpa.properties.hibernate.jdbc.time_zone=UTC",
             "spring.flyway.enabled=true",
-            "spring.flyway.locations=classpath:db/migration"
+            "spring.flyway.locations=classpath:db/migration",
+            "finora.jwt.secret=test-jwt-secret-at-least-32-chars",
+            "finora.jwt.issuer=finora-test",
+            "finora.jwt.audience=finora-test-api",
+            "finora.auth.refresh-cookie-name=finora_refresh",
+            "finora.auth.refresh-cookie-secure=false",
+            "finora.auth.mobile-client-header=X-Finora-Client",
+            "finora.auth.mobile-client-value=mobile",
+            "finora.auth.mobile-refresh-header=X-Finora-Refresh-Token",
+            "finora.auth.csrf-cookie-name=finora_csrf",
+            "finora.auth.csrf-header-name=X-Finora-Csrf"
         })
 public @interface BaselineSpringBootTest {}

@@ -16,7 +16,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.test.context.support.WithMockUser;
+import com.finora.identity.support.TestJwtFactory;
+import java.util.UUID;
+import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -49,6 +51,9 @@ class DefaultCategoryCatalogTest {
 
     @PersistenceContext
     private EntityManager entityManager;
+
+    @Autowired
+    private TestJwtFactory testJwtFactory;
 
     private MockMvc mockMvc;
 
@@ -92,9 +97,9 @@ class DefaultCategoryCatalogTest {
     }
 
     @Test
-    @WithMockUser
     void apiListsDefaultsForAuthenticatedUser() throws Exception {
-        mockMvc.perform(get("/api/v1/categories"))
+        mockMvc.perform(get("/api/v1/categories")
+                        .header(HttpHeaders.AUTHORIZATION, testJwtFactory.bearerTokenForUser(UUID.randomUUID())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.remainingCustomCategorySlots").value(20))
                 .andExpect(jsonPath("$.defaults.length()").value(11))

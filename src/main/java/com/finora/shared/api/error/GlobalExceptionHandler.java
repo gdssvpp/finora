@@ -1,5 +1,7 @@
 package com.finora.shared.api.error;
 
+import com.finora.identity.session.InvalidCredentialsException;
+import com.finora.identity.session.InvalidRefreshTokenException;
 import com.finora.shared.api.correlation.CorrelationIdHolder;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
@@ -36,6 +38,18 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest()
                 .body(ApiErrorResponse.of(
                         ErrorCode.VALIDATION_ERROR, "Malformed request body", correlationId()));
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    ResponseEntity<ApiErrorResponse> handleInvalidCredentials(InvalidCredentialsException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ApiErrorResponse.of(ErrorCode.UNAUTHENTICATED, "Invalid credentials", correlationId()));
+    }
+
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    ResponseEntity<ApiErrorResponse> handleInvalidRefresh(InvalidRefreshTokenException ex) {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(ApiErrorResponse.of(ErrorCode.UNAUTHENTICATED, "Invalid refresh token", correlationId()));
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
