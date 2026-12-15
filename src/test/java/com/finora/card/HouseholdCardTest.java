@@ -77,6 +77,76 @@ class HouseholdCardTest {
     }
 
     @Test
+    void rejectsInvalidCreditCycleOnHouseholdEndpoint() throws Exception {
+        String ownerEmail = "hc-cycle+" + UUID.randomUUID() + "@example.com";
+        var owner = IdentityAuthTestSupport.registerAndLoginMobile(mockMvc, ownerEmail, PASSWORD);
+        String householdId = createHousehold(owner.accessToken(), "Cycle");
+
+        mockMvc.perform(post("/api/v1/households/" + householdId + "/cards")
+                        .header("Authorization", "Bearer " + owner.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                                """
+                                {
+                                  "name":"Bad Closing",
+                                  "type":"CREDIT",
+                                  "lastFourDigits":"2222",
+                                  "expirationDate":"2031-01-01",
+                                  "closingDay":0,
+                                  "dueDay":15
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void debitHouseholdCardRejectsCycleFields() throws Exception {
+        String ownerEmail = "hc-debit+" + UUID.randomUUID() + "@example.com";
+        var owner = IdentityAuthTestSupport.registerAndLoginMobile(mockMvc, ownerEmail, PASSWORD);
+        String householdId = createHousehold(owner.accessToken(), "Debit HH");
+
+        mockMvc.perform(post("/api/v1/households/" + householdId + "/cards")
+                        .header("Authorization", "Bearer " + owner.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                                """
+                                {
+                                  "name":"Household Debit",
+                                  "type":"DEBIT",
+                                  "lastFourDigits":"4321",
+                                  "expirationDate":"2030-12-31",
+                                  "closingDay":10,
+                                  "dueDay":20
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void memberWithoutCardManageCannotCreate() throws Exception {
+        String ownerEmail = "hc-mgmt+" + UUID.randomUUID() + "@example.com";
+        String memberEmail = "hc-mgmt-m+" + UUID.randomUUID() + "@example.com";
+        var owner = IdentityAuthTestSupport.registerAndLoginMobile(mockMvc, ownerEmail, PASSWORD);
+        var member = IdentityAuthTestSupport.registerAndLoginMobile(mockMvc, memberEmail, PASSWORD);
+        String householdId = createHousehold(owner.accessToken(), "Mgmt");
+        inviteAndRedeem(owner.accessToken(), member.accessToken(), householdId);
+
+        mockMvc.perform(post("/api/v1/households/" + householdId + "/cards")
+                        .header("Authorization", "Bearer " + member.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                                """
+                                {
+                                  "name":"Nope",
+                                  "type":"DEBIT",
+                                  "lastFourDigits":"0001",
+                                  "expirationDate":"2030-12-31"
+                                }
+                                """))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void outsiderCannotListHouseholdCards() throws Exception {
         String ownerEmail = "hc-out+" + UUID.randomUUID() + "@example.com";
         String outsiderEmail = "hc-out2+" + UUID.randomUUID() + "@example.com";

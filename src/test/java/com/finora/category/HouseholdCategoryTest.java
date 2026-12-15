@@ -100,6 +100,39 @@ class HouseholdCategoryTest {
     }
 
     @Test
+    void rejectsTwentyFirstCustomCategory() throws Exception {
+        String ownerEmail = "cap+" + UUID.randomUUID() + "@example.com";
+        var owner = IdentityAuthTestSupport.registerAndLoginMobile(mockMvc, ownerEmail, PASSWORD);
+        String householdId = createHousehold(owner.accessToken(), "Cap HH");
+        for (int i = 0; i < 20; i++) {
+            createCategory(owner.accessToken(), householdId, "Slot " + i);
+        }
+
+        mockMvc.perform(post("/api/v1/households/" + householdId + "/categories")
+                        .header("Authorization", "Bearer " + owner.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"One too many\"}"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void sameNameAllowedInDifferentHouseholds() throws Exception {
+        String ownerAEmail = "xh-a+" + UUID.randomUUID() + "@example.com";
+        String ownerBEmail = "xh-b+" + UUID.randomUUID() + "@example.com";
+        var ownerA = IdentityAuthTestSupport.registerAndLoginMobile(mockMvc, ownerAEmail, PASSWORD);
+        var ownerB = IdentityAuthTestSupport.registerAndLoginMobile(mockMvc, ownerBEmail, PASSWORD);
+        String householdA = createHousehold(ownerA.accessToken(), "HH A");
+        String householdB = createHousehold(ownerB.accessToken(), "HH B");
+        createCategory(ownerA.accessToken(), householdA, "Shared Label");
+
+        mockMvc.perform(post("/api/v1/households/" + householdB + "/categories")
+                        .header("Authorization", "Bearer " + ownerB.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Shared Label\"}"))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
     void softDeleteFreesNameForReuse() throws Exception {
         String ownerEmail = "del+" + UUID.randomUUID() + "@example.com";
         var owner = IdentityAuthTestSupport.registerAndLoginMobile(mockMvc, ownerEmail, PASSWORD);

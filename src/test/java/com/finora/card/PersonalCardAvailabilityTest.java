@@ -108,6 +108,48 @@ class PersonalCardAvailabilityTest {
     }
 
     @Test
+    void cannotShareToHouseholdWhereNotMember() throws Exception {
+        String ownerEmail = "pca-nm+" + UUID.randomUUID() + "@example.com";
+        String otherOwnerEmail = "pca-other+" + UUID.randomUUID() + "@example.com";
+        var owner = IdentityAuthTestSupport.registerAndLoginMobile(mockMvc, ownerEmail, PASSWORD);
+        var otherOwner = IdentityAuthTestSupport.registerAndLoginMobile(mockMvc, otherOwnerEmail, PASSWORD);
+        createHousehold(owner.accessToken(), "Mine");
+        String otherHousehold = createHousehold(otherOwner.accessToken(), "Theirs");
+        String cardId = createPersonalCard(owner.accessToken());
+
+        mockMvc.perform(put("/api/v1/users/me/cards/" + cardId + "/household-availability")
+                        .header("Authorization", "Bearer " + owner.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"householdId\":\"" + otherHousehold + "\",\"available\":true}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void revokeInOneHouseholdLeavesOtherUnchanged() throws Exception {
+        String ownerEmail = "pca-multi+" + UUID.randomUUID() + "@example.com";
+        String hostEmail = "pca-host+" + UUID.randomUUID() + "@example.com";
+        var owner = IdentityAuthTestSupport.registerAndLoginMobile(mockMvc, ownerEmail, PASSWORD);
+        var host = IdentityAuthTestSupport.registerAndLoginMobile(mockMvc, hostEmail, PASSWORD);
+        String householdA = createHousehold(owner.accessToken(), "Multi A");
+        String householdB = joinHousehold(host.accessToken(), owner.accessToken());
+        String cardId = createPersonalCard(owner.accessToken());
+
+        setAvailable(owner.accessToken(), cardId, householdA, true);
+        setAvailable(owner.accessToken(), cardId, householdB, true);
+        setAvailable(owner.accessToken(), cardId, householdA, false);
+
+        mockMvc.perform(get("/api/v1/households/" + householdA + "/available-personal-cards")
+                        .header("Authorization", "Bearer " + owner.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
+
+        mockMvc.perform(get("/api/v1/households/" + householdB + "/available-personal-cards")
+                        .header("Authorization", "Bearer " + owner.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(cardId));
+    }
+
+    @Test
     void removingAvailabilityHidesCardFromHousehold() throws Exception {
         String ownerEmail = "pca3+" + UUID.randomUUID() + "@example.com";
         var owner = IdentityAuthTestSupport.registerAndLoginMobile(mockMvc, ownerEmail, PASSWORD);
@@ -158,6 +200,20 @@ class PersonalCardAvailabilityTest {
                 .andExpect(status().isCreated())
                 .andReturn();
         return JsonPath.read(created.getResponse().getContentAsString(), "$.id");
+    }
+
+    private String joinHousehold(String hostToken, String memberToken) throws Exception {
+        String householdId = createHousehold(hostToken, "Joined");
+        inviteAndRedeem(hostToken, memberToken, householdId);
+        return householdId;
+    }
+
+    private void setAvailable(String token, String cardId, String householdId, boolean available) throws Exception {
+        mockMvc.perform(put("/api/v1/users/me/cards/" + cardId + "/household-availability")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"householdId\":\"" + householdId + "\",\"available\":" + available + "}"))
+                .andExpect(status().isNoContent());
     }
 
     private void inviteAndRedeem(String ownerToken, String memberToken, String householdId) throws Exception {
