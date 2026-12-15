@@ -1,5 +1,6 @@
 package com.finora.household;
 
+import com.finora.card.PersonalCardAvailabilityService;
 import com.finora.identity.UserAccount;
 import com.finora.identity.UserAccountRepository;
 import com.finora.shared.api.error.ConflictException;
@@ -18,16 +19,19 @@ public class HouseholdLeaveService {
     private final HouseholdLifecycleService householdLifecycleService;
     private final UserAccountRepository userAccountRepository;
     private final AuditEventWriter auditEventWriter;
+    private final PersonalCardAvailabilityService personalCardAvailabilityService;
 
     public HouseholdLeaveService(
             HouseholdMembershipRepository householdMembershipRepository,
             HouseholdLifecycleService householdLifecycleService,
             UserAccountRepository userAccountRepository,
-            AuditEventWriter auditEventWriter) {
+            AuditEventWriter auditEventWriter,
+            PersonalCardAvailabilityService personalCardAvailabilityService) {
         this.householdMembershipRepository = householdMembershipRepository;
         this.householdLifecycleService = householdLifecycleService;
         this.userAccountRepository = userAccountRepository;
         this.auditEventWriter = auditEventWriter;
+        this.personalCardAvailabilityService = personalCardAvailabilityService;
     }
 
     @Transactional
@@ -42,10 +46,12 @@ public class HouseholdLeaveService {
             if (householdMembershipRepository.countMembers(householdId) > 1) {
                 throw new ConflictException("Transfer ownership before leaving the household");
             }
+            personalCardAvailabilityService.revokeAllForOwnerInHousehold(userId, householdId);
             householdLifecycleService.archiveAsSoleOwnerLeave(userId, household);
             return;
         }
 
+        personalCardAvailabilityService.revokeAllForOwnerInHousehold(userId, householdId);
         householdMembershipRepository.delete(membership);
         UserAccount actor = userAccountRepository.findById(userId).orElseThrow();
         auditEventWriter.append(new NewAuditEvent(

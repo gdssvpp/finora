@@ -28,7 +28,7 @@ class FinoraApplicationTests {
         assertEquals("none", environment.getProperty("spring.jpa.hibernate.ddl-auto"));
         assertEquals("UTC", environment.getProperty("spring.jpa.properties.hibernate.jdbc.time_zone"));
         assertNotNull(flyway.info().current());
-        assertEquals("12", flyway.info().current().getVersion().toString());
+        assertEquals("15", flyway.info().current().getVersion().toString());
         Integer flywayTables = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE LOWER(TABLE_NAME) = 'flyway_schema_history'",
                 Integer.class);
