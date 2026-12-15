@@ -17,6 +17,8 @@ spring:
       hibernate:
         jdbc:
           time_zone: UTC
+        type:
+          preferred_uuid_jdbc_type: CHAR
   flyway:
     enabled: true
     locations: classpath:db/migration
@@ -34,3 +36,7 @@ finora:
     mobile-refresh-header: X-Finora-Refresh-Token
     csrf-cookie-name: finora_csrf
     csrf-header-name: X-Finora-Csrf
+
+server:
+  tomcat:
+    max-http-header-size: 250KB

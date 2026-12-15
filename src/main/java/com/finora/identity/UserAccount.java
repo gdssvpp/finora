@@ -4,6 +4,8 @@ import com.finora.shared.persistence.CalendarDateConverter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
@@ -40,6 +42,10 @@ public class UserAccount {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "plan_code", nullable = false, length = 16)
+    private UserPlan planCode = UserPlan.FREE;
+
     protected UserAccount() {}
 
     static UserAccount createNew(
@@ -53,6 +59,7 @@ public class UserAccount {
         user.birthDate = birthDate;
         user.createdAt = now;
         user.updatedAt = now;
+        user.planCode = UserPlan.FREE;
         return user;
     }
 
@@ -88,11 +95,20 @@ public class UserAccount {
         return updatedAt;
     }
 
+    public UserPlan getPlanCode() {
+        return planCode;
+    }
+
     void updateProfile(String name, String email, String emailNormalized, LocalDate birthDate, Instant now) {
         this.name = name;
         this.email = email;
         this.emailNormalized = emailNormalized;
         this.birthDate = birthDate;
+        this.updatedAt = now;
+    }
+
+    void updatePasswordHash(String passwordHash, Instant now) {
+        this.passwordHash = passwordHash;
         this.updatedAt = now;
     }
 }

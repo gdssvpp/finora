@@ -1,5 +1,7 @@
 package com.finora.shared.api.error;
 
+import com.finora.household.HouseholdArchivedException;
+import com.finora.household.HouseholdFullException;
 import com.finora.identity.session.InvalidCredentialsException;
 import com.finora.identity.session.InvalidRefreshTokenException;
 import com.finora.shared.api.correlation.CorrelationIdHolder;
@@ -70,11 +72,32 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of(ErrorCode.FORBIDDEN, "Access denied", correlationId()));
     }
 
+    @ExceptionHandler(HouseholdArchivedException.class)
+    ResponseEntity<ApiErrorResponse> handleHouseholdArchived(HouseholdArchivedException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiErrorResponse.of(ErrorCode.CONFLICT, HouseholdArchivedException.MESSAGE, correlationId()));
+    }
+
+    @ExceptionHandler(HouseholdFullException.class)
+    ResponseEntity<ApiErrorResponse> handleHouseholdFull(HouseholdFullException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiErrorResponse.of(ErrorCode.CONFLICT, HouseholdFullException.MESSAGE, correlationId()));
+    }
+
     @ExceptionHandler(ConflictException.class)
     ResponseEntity<ApiErrorResponse> handleConflict(ConflictException ex) {
+        String message = ex.getMessage();
+        if (message == null || message.isBlank()) {
+            message = "Conflict with current state";
+        }
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ApiErrorResponse.of(
-                        ErrorCode.CONFLICT, "Conflict with current state", correlationId()));
+                .body(ApiErrorResponse.of(ErrorCode.CONFLICT, message, correlationId()));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    ResponseEntity<ApiErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest()
+                .body(ApiErrorResponse.of(ErrorCode.VALIDATION_ERROR, ex.getMessage(), correlationId()));
     }
 
     @ExceptionHandler(Exception.class)

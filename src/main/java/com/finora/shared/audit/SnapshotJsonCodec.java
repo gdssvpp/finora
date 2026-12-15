@@ -5,7 +5,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 @Component
-class SnapshotJsonCodec {
+public class SnapshotJsonCodec {
 
     private final ObjectMapper objectMapper;
 
@@ -21,7 +21,7 @@ class SnapshotJsonCodec {
         }
     }
 
-    IdentitySnapshot read(String json) {
+    public IdentitySnapshot read(String json) {
         try {
             return objectMapper.readValue(json, IdentitySnapshot.class);
         } catch (JacksonException ex) {
